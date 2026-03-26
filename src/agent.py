@@ -1,39 +1,64 @@
-from langchain.tools import Tool
-from langchain.agents import initialize_agent
-from langchain_openai import ChatOpenAI
-from rag import RAG
-from langchain.memory import ConversationBufferMemory
+from pathlib import Path
+
 from dotenv import load_dotenv
+from langchain.agents import initialize_agent
+from langchain.memory import ConversationBufferMemory
+from langchain.tools import Tool
+from langchain_openai import ChatOpenAI
+
+from rag import RAGService
 
 
-def doc_search(query):
-    rag = RAG("data/sample.txt", "./chroma_db")
-    return rag.create_qa().run(query)
+class AgentController:
+    """Controller layer for the Bible QA agent CLI."""
+
+    def __init__(self) -> None:
+        base_dir = Path(__file__).resolve().parent
+        load_dotenv(dotenv_path=base_dir / ".env")
+
+        self._rag_service = RAGService(
+            input_file_path=str(base_dir / "data" / "sample.txt"),
+            db_path=str(base_dir / "chroma_db"),
+            model="gpt-4o-mini",
+        )
+        self._memory = ConversationBufferMemory(return_messages=True)
+        self._agent = self._build_agent()
+
+    def _build_agent(self):
+        tools = [
+            Tool(
+                name="DocumentSearch",
+                func=self._doc_search,
+                description="Search and answer from the local Bible knowledge file.",
+            )
+        ]
+        llm = ChatOpenAI(model="gpt-4o-mini")
+        return initialize_agent(
+            tools=tools,
+            llm=llm,
+            memory=self._memory,
+            agent="zero-shot-react-description",
+            verbose=True,
+        )
+
+    def _doc_search(self, query: str) -> str:
+        return self._rag_service.answer(query)
+
+    def run_cli(self) -> None:
+        print("Bible AI Agent is ready. Type 'exit' to quit.\n")
+        while True:
+            user_input = input("Ask: ").strip()
+
+            if user_input.lower() in ["exit", "quit"]:
+                print("Bye.")
+                return
+            if not user_input:
+                continue
+
+            response = self._agent.run(user_input)
+            print(f"\nAnswer: {response}")
+            print("-" * 50)
 
 
-load_dotenv()
-
-memory = ConversationBufferMemory(return_messages=True)
-
-tools = [Tool(name="DocumentSearch", func=doc_search, description="用于查询文档内容")]
-
-llm = ChatOpenAI(model="gpt-4o-mini")
-
-agent = initialize_agent(tools,
-                         llm,
-                         memory=memory,
-                         agent="zero-shot-react-description",
-                         verbose=True)
-
-# 8️⃣ CLI loop
-print("🤖 AI Agent Ready! Type 'exit' to quit.\n")
-
-while True:
-    user_input = input("Ask: ")
-
-    if user_input.lower() in ["exit", "quit"]:
-        break
-
-    response = agent.run(user_input)
-    print("\nAnswer:", response)
-    print("-" * 50)
+if __name__ == "__main__":
+    AgentController().run_cli()
