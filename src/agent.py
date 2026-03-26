@@ -10,7 +10,7 @@ from rag import RAGService
 
 
 class AgentController:
-    """Controller layer for the Bible QA agent CLI."""
+    """Controller layer for Bible QA interactions."""
 
     def __init__(self) -> None:
         base_dir = Path(__file__).resolve().parent
@@ -38,11 +38,17 @@ class AgentController:
             llm=llm,
             memory=self._memory,
             agent="zero-shot-react-description",
-            verbose=True,
+            verbose=False,
         )
 
     def _doc_search(self, query: str) -> str:
         return self._rag_service.answer(query)
+
+    def ask(self, question: str) -> str:
+        normalized = (question or "").strip()
+        if not normalized:
+            raise ValueError("Question is required.")
+        return self._agent.run(normalized)
 
     def run_cli(self) -> None:
         print("Bible AI Agent is ready. Type 'exit' to quit.\n")
@@ -55,7 +61,7 @@ class AgentController:
             if not user_input:
                 continue
 
-            response = self._agent.run(user_input)
+            response = self.ask(user_input)
             print(f"\nAnswer: {response}")
             print("-" * 50)
 

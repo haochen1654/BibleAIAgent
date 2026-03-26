@@ -9,4 +9,9 @@
 - `answer(query)`: Returns an answer for a user question using retrieval + LLM generation.
 
 ## `AgentController` (`src/agent.py`)
-- `run_cli()`: Runs the interactive command-line agent loop.
+- `ask(question)`: Validates user input and returns an answer from the agent.
+- `run_cli()`: Runs the interactive command-line loop.
+
+## `AgentHttpController` (`src/app.py`)
+- `GET /health`: Service health endpoint.
+- `POST /v1/ask`: Receives `{ "question": "..." }` and returns `{ "answer": "..." }`.
