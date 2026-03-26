@@ -17,7 +17,7 @@ class AgentController:
         load_dotenv(dotenv_path=base_dir / ".env")
 
         self._rag_service = RAGService(
-            input_file_path=str(base_dir / "data" / "sample.txt"),
+            input_file_path=str(base_dir / "data" / "bible-niv.txt"),
             db_path=str(base_dir / "chroma_db"),
             model="gpt-4o-mini",
         )
@@ -29,7 +29,8 @@ class AgentController:
             Tool(
                 name="DocumentSearch",
                 func=self._doc_search,
-                description="Search and answer from the local Bible knowledge file.",
+                description=
+                "Search and answer from the local Bible knowledge file.",
             )
         ]
         llm = ChatOpenAI(model="gpt-4o-mini")
